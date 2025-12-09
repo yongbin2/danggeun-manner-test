@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>당근 매너온도 게임</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* -------- 기본 스타일 -------- */
+    :root {
+      --bg-gradient: linear-gradient(135deg, #fff7ed, #fed7aa);
+      --carrot: #fb923c;
+      --carrot-dark: #ea580c;
+      --card-bg: #ffffff;
+      --text-main: #1f2933;
+      --text-sub: #6b7280;
+      --border-soft: #e5e7eb;
+      --shadow-soft: 0 20px 40px rgba(15, 23, 42, 0.12);
+      --radius-xl: 24px;
+      --transition-fast: 0.2s ease;
+      --cold-gray: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: var(--text-main);
+    }
+
+    /* -------- 카드 레이아웃 -------- */
+    .game-wrapper {
+      max-width: 720px;
+      width: 100%;
+    }
+
+    .game-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-soft);
+      padding: 24px 24px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(251, 146, 60, 0.12), transparent 55%);
+      pointer-events: none;
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: #fed7aa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .title-block h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 2px;
+    }
+
+    .title-block p {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    /* -------- 매너온도 표시 영역 -------- */
+    .temperature-panel {
+      position: relative;
+      z-index: 1;
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .temp-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .temp-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #9a3412;
+    }
+
+    .temp-value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .temp-value span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-sub);
+      margin-left: 4px;
+    }
+
+    .temp-bar-wrapper {
+      flex: 1;
+    }
+
+    .temp-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #fee2e2;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .temp-bar-fill {
+      height: 100%;
+      width: 50%;
+      background: var(--cold-gray); /* 기본은 밝은 회색 (차가운 온도) */
+      transition: width var(--transition-fast), background var(--transition-fast);
+    }
+
+    .temp-hint {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 3px;
+      text-align: right;
+    }
+
+    /* -------- 콘텐츠 영역 -------- */
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .intro, .question-block, .ending-block {
+      display: none;
+    }
+
+    .intro.active,
+    .question-block.active,
+    .ending-block.active {
+      display: block;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .intro h2,
+    .question-block h2,
+    .ending-block h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .intro p,
+    .question-block p.description,
+    .ending-block p.description {
+      font-size: 14px;
+      color: var(--text-sub);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .highlight {
+      color: var(--carrot-dark);
+      font-weight: 600;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      background: #f9fafb;
+      padding: 10px 12px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .option-btn-label {
+      font-weight: 700;
+      color: #6b7280;
+      min-width: 18px;
+    }
+
+    .option-btn-text {
+      flex: 1;
+    }
+
+    .option-btn:hover {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(248, 113, 113, 0.12);
+    }
+
+    .option-btn.selected-correct {
+      border-color: #22c55e;
+      background: #ecfdf3;
+    }
+
+    .option-btn.selected-wrong {
+      border-color: #ef4444;
+      background: #fef2f2;
+    }
+
+    .option-btn.disabled {
+      opacity: 0.7;
+      cursor: default;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .feedback {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 16px;
+      min-height: 34px;
+      white-space: pre-line;
+    }
+
+    .feedback strong {
+      color: var(--carrot-dark);
+    }
+
+    /* -------- 버튼들 -------- */
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .btn-primary {
+      background: var(--carrot);
+      color: white;
+      box-shadow: 0 10px 20px rgba(234, 88, 12, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: var(--carrot-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(234, 88, 12, 0.45);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-sub);
+    }
+
+    .btn-ghost:hover {
+      background: #f3f4f6;
+      color: #4b5563;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* -------- 엔딩 스타일 -------- */
+    .ending-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      margin-bottom: 10px;
+    }
+
+    .ending-temp {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .ending-type {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    ul.tips {
+      margin-top: 10px;
+      padding-left: 16px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    ul.tips li {
+      margin-bottom: 4px;
+    }
+
+    .ending-links {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid #fed7aa;
+      background: #fff7ed;
+      color: #9a3412;
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
+    }
+
+    .link-btn:hover {
+      background: #ffedd5;
+      border-color: #fdba74;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(248, 113, 113, 0.12);
+      color: #7c2d12;
+    }
+
+    @media (max-width: 600px) {
+      .game-card {
+        padding: 18px 16px 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="game-wrapper">
+  <div class="game-card">
+    <div class="game-header">
+      <div class="logo-badge">🥕</div>
+      <div class="title-block">
+        <h1>당근과 나, 잘 맞는 이웃일까?</h1>
+        <p>몇 가지 장면에서의 선택을 통해, 일하는 방식과 매너온도로 당근과의 궁합을 미리 체크해보세요.</p>
+      </div>
+    </div>
+
+    <!-- 매너온도 표시 영역 -->
+    <div class="temperature-panel">
+      <div class="temp-text">
+        <div class="temp-label">매너온도</div>
+        <div class="temp-value" id="tempValue">
+          36.5℃
+          <span>(시작 온도)</span>
+        </div>
+      </div>
+      <div class="temp-bar-wrapper">
+        <div class="temp-bar-bg">
+          <div class="temp-bar-fill" id="tempBar"></div>
+        </div>
+        <div class="temp-hint" id="tempHint">따뜻한 선택일수록 매너온도가 올라가요</div>
+      </div>
+    </div>
+
+    <!-- 메인 콘텐츠 -->
+    <div class="content">
+      <!-- 인트로 -->
+      <section class="intro active" id="introSection">
+        <div class="section-label">Intro</div>
+        <h2>오늘 하루, 당신은 당근의 새 이웃입니다</h2>
+        <p>
+          이 게임은 짧게, <span class="highlight">당근에서 일한다면 마주칠지도 모를 순간들</span>을 모아 놓은 이야기입니다.<br /><br />
+          각 장면에서 고르는 선택에 따라 당신의 <span class="highlight">매너온도</span>가 달라져요.
+          36.5℃에서 시작해, 당근 이웃들이 “저 사람이라면 믿고 맡길 수 있겠다”라고 느낄
+          온도까지 올려볼 수 있을까요?
+        </p>
+        <div class="actions">
+          <button class="btn btn-primary" id="startBtn">
+            동네로 나가보기
+          </button>
+        </div>
+      </section>
+
+      <!-- 질문 영역 -->
+      <section class="question-block" id="questionSection">
+        <div class="section-label" id="questionSectionLabel">Stage</div>
+        <h2 id="questionTitle">질문 제목</h2>
+        <p class="description" id="questionDescription">질문 설명</p>
+
+        <div class="options" id="optionsContainer">
+          <!-- 선택지 버튼이 JS로 생성됩니다 -->
+        </div>
+
+        <div class="feedback" id="feedbackBox"></div>
+
+        <div class="actions">
+          <button class="btn btn-ghost" id="backBtn" style="display:none;">
+            ← 처음으로
+          </button>
+          <button class="btn btn-primary" id="nextBtn" disabled>
+            다음으로 →
+          </button>
+        </div>
+      </section>
+
+      <!-- 엔딩 영역 -->
+      <section class="ending-block" id="endingSection">
+        <div class="section-label">Result</div>
+        <div class="ending-pill">
+          🔥 최종 매너온도
+        </div>
+        <p class="ending-temp" id="endingTemp">80.0℃</p>
+        <p class="ending-type" id="endingType">당근형 인재 타입</p>
+        <p class="description" id="endingMessage">
+          엔딩 설명이 여기에 표시됩니다.
+        </p>
+
+        <ul class="tips" id="endingTips">
+          <!-- 팁이 JS로 들어옵니다 -->
+        </ul>
+
+        <div class="ending-links">
+          <a
+            href="https://about.daangn.com/blog/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="link-btn"
+          >
+            📚 당근 팀 블로그 살펴보기
+          </a>
+          <a
+            href="https://about.daangn.com/jobs/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="link-btn"
+          >
+          🥕 당근 지원하러 가기
+          </a>
+        </div>
+
+        <div class="actions" style="margin-top: 16px;">
+          <button class="btn btn-ghost" id="restartBtn">다시 해보기</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  // -------- 게임 데이터 정의 --------
+  const INITIAL_TEMP = 36.5;
+  let temperature = INITIAL_TEMP;
+  let currentIndex = 0;
+
+  // 10개의 장면 (knowledge + simulation)
+  // 최선의 선택만 하면 총 +62.5 → 36.5 + 62.5 = 99.0℃
+  const STEPS = [
+    {
+      type: "knowledge",
+      label: "첫 번째 장면",
+      title: "Q1. 이 서비스가 가장 잘 어울리는 장면은?",
+      description:
+        "누군가 당신에게 묻습니다.\n“당근이라는 서비스, 딱 한 장면으로 설명한다면 뭐라고 할래요?”\n가장 먼저 떠오르는 장면을 골라보세요.",
+      options: [
+        {
+          key: "A",
+          text: "전 세계에서 동시에 주문이 쏟아지는, 거대한 온라인 쇼핑 라이브",
+          tempDelta: -2,
+          feedback:
+            "거대한 쇼핑 무대와는 조금 거리가 있어요. 당근이 가장 집중하는 곳은 거대한 무대가 아니라, 내가 사는 동네예요."
+        },
+        {
+          key: "B",
+          text: "집 근처 카페와 반려동물 가게, 동네 마트를 오가며 서로 소식을 나누는 우리 동네 풍경",
+          tempDelta: 6,
+          feedback:
+            "맞아요. 당근이 가장 빛나는 곳은 늘 ‘내가 사는 동네’예요. 사람과 사람, 가게와 이웃이 자연스럽게 이어지는 그 풍경이요."
+        },
+        {
+          key: "C",
+          text: "해외 명품을 모아 되파는 프리미엄 리세일 플랫폼",
+          tempDelta: -2,
+          feedback:
+            "당근은 명품보다는 일상에 가까운 것들을, 멀리 있는 누군가보다 내 근처 사람들과 나누는 데 더 집중하고 있어요."
+        }
+      ]
+    },
+    {
+      type: "knowledge",
+      label: "두 번째 장면",
+      title: "Q2. 친구에게 한 줄로 소개한다면?",
+      description:
+        "친한 친구가 묻습니다.\n“당근 뭐 하는 앱이야?”\n당신은 어떻게 한 줄로 설명하나요?",
+      options: [
+        {
+          key: "A",
+          text: "우리 동네 사람들과 중고 물건도 나누고, 동네 소식도 주고받는 동네 앱",
+          tempDelta: 6,
+          feedback:
+            "좋은 한 줄이에요. 거래를 넘어, 동네 사람들과의 연결과 이야기가 함께 담겨 있어요."
+        },
+        {
+          key: "B",
+          text: "전국 어디서나 최저가로 쇼핑할 수 있는 가격 비교 앱",
+          tempDelta: -2,
+          feedback:
+            "가격도 중요하지만, 당근이 제일 공을 들이는 건 ‘내 동네 사람들과 연결되는 경험’에 더 가깝습니다."
+        },
+        {
+          key: "C",
+          text: "집 안 물건을 바로 수거해 가서 돈으로 바꿔주는 택배형 수거 서비스",
+          tempDelta: -1,
+          feedback:
+            "편리함도 가치 있지만, 당근의 시작은 택배 수거보다는 동네 이웃과 직접 만나 나누는 경험에 가까워요."
+        }
+      ]
+    },
+    {
+      type: "simulation",
+      label: "세 번째 장면",
+      title: "점심시간, 동네를 걸으며",
+      description:
+        "첫 출근 날, 팀에서 이야기합니다.\n“이번 분기 목표는 동네 사장님들이 당근을 더 편하게 쓰게 만드는 거예요.”\n점심시간, 잠깐의 여유가 생겼습니다. 당신은 어떻게 이 시간을 쓰고 싶나요?",
+      options: [
+        {
+          key: "A",
+          text: "사무실에 남아 인터넷에 있는 상권 리포트를 찾아보며 숫자들을 정리한다.",
+          tempDelta: 2,
+          feedback:
+            "데이터를 들여다보는 것도 분명 도움이 됩니다. 다만 그 숫자 뒤에 있는 동네 사장님들의 이야기도 언젠가 직접 듣게 되면 더 좋겠죠."
+        },
+        {
+          key: "B",
+          text: "회사 근처 카페와 분식집, 반찬가게를 돌며 “당근 써보신 적 있으세요?” 하고 조심스럽게 이야기를 시작해 본다.",
+          tempDelta: 6.5,
+          feedback:
+            "훌륭한 선택이에요. 당근은 실제 로컬에서 살아가는 사람들의 목소리에서 답을 찾는 조직이에요."
+        },
+        {
+          key: "C",
+          text: "떠오르는 아이디어대로 ‘사장님 전용 화면’ 스케치를 바로 시작한다.",
+          tempDelta: -4,
+          feedback:
+            "만드는 속도가 빠른 건 좋지만, ‘누구의 하루를 어떻게 바꾸고 싶은지’부터 한 번 더 묻고 시작했으면 더 좋았을 것 같아요."
+        }
+      ]
+    },
+    {
+      type: "simulation",
+      label: "네 번째 장면",
+      title: "무엇부터 시험해 볼까",
+      description:
+        "팀에서 작은 아이디어들이 쌓여 있습니다.\n- 동네 모임을 더 쉽게 여는 기능\n- 단골 가게 소식을 모아보는 기능\n- 아파트 단지 공지·나눔을 모아두는 기능\n모두 다 만들어보고 싶지만 시간은 한정적입니다. 이번 분기 안에 ‘배움’을 얻으려면, 어떻게 할까요?",
+      options: [
+        {
+          key: "A",
+          text: "세 기능을 모두 제대로 만들기 위해, 설계와 개발에 몇 달을 쓰더라도 한 번에 출시한다.",
+          tempDelta: -3,
+          feedback:
+            "완성도를 높이고 싶은 마음은 이해되지만, 너무 늦게 배우면 이미 길이 바뀌어 있을지도 몰라요."
+        },
+        {
+          key: "B",
+          text: "각 기능의 핵심만 담은 실험 버전을 만들고, 2주 안에 사용자 반응을 볼 수 있는 테스트를 설계한다.",
+          tempDelta: 6.5,
+          feedback:
+            "좋아요. 당근에서는 정답을 오래 고민하기보다, 작은 실험을 통해 빠르게 배우는 방식을 중요하게 생각합니다."
+        },
+        {
+          key: "C",
+          text: "팀에서 가장 인기 많은 아이디어 하나를 골라, 데이터 검증 없이 먼저 밀어붙인다.",
+          tempDelta: -4,
+          feedback:
+            "분위기나 취향은 참고가 될 수 있지만, 결국 우리가 설득해야 할 사람은 동네 이웃과 사용자예요."
+        }
+      ]
+    },
+    {
+      type: "simulation",
+      label: "다섯 번째 장면",
+      title: "조용한 회의실, 말할까 말까",
+      description:
+        "팀 회의에서 하나의 방향이 거의 정리되어 갑니다. 모두가 고개를 끄덕이는 분위기지만, 당신 눈에는 놓치고 있는 리스크가 하나 보입니다.\n분위기를 깨고 나서기엔 조금 조심스럽기도 합니다. 이때, 당신은 어떻게 하나요?",
+      options: [
+        {
+          key: "A",
+          text: "회의에서는 그냥 듣고만 있다가, 끝나고 1:1로 조심스레 걱정을 전한다.",
+          tempDelta: 1,
+          feedback:
+            "문제를 완전히 덮어두진 않았다는 점은 좋습니다. 다만, 함께 논의할 수 있었던 기회는 조금 아쉬웠을지도 몰라요."
+        },
+        {
+          key: "B",
+          text: "손을 들어 “이 부분은 이런 상황에서 문제가 될 수 있을 것 같아요.”라며 함께 한 번만 더 짚어보자고 제안한다.",
+          tempDelta: 6.5,
+          feedback:
+            "편안한 분위기보다 더 나은 결과를 택한 용기네요. 당근에서는 신뢰를 바탕으로, 이렇게 솔직한 이야기를 나누는 장면이 자주 등장합니다."
+        },
+        {
+          key: "C",
+          text: "조용히 있다가, 나중에 문제가 생기면 “사실 난 그때도 좀 걱정됐어.”라고 말한다.",
+          tempDelta: -6,
+          feedback:
+            "결과가 나올 때까지 기다렸다 말하는 방식은, 함께 걷고 싶은 동료의 모습과는 조금 거리가 있어 보여요."
+        }
+      ]
+    },
+    {
+      type: "simulation",
+      label: "여섯 번째 장면",
+      title: "작은 실험이 잘 된 다음",
+      description:
+        "당신이 설계한 작은 실험이 기대보다 잘 되었습니다. 덕분에 팀 목표에 조금 더 가까워진 것 같습니다. 이제 다음으로 무엇을 할지 정해야 합니다.",
+      options: [
+        {
+          key: "A",
+          text: "성과만 간단히 구두로 공유하고, 설계와 데이터는 나중에 시간이 날 때 정리하기로 한다.",
+          tempDelta: -2,
+          feedback:
+            "성과를 알리는 것도 중요하지만, 기록이 남지 않으면 나중에 같은 고민을 반복하게 될 수도 있어요."
+        },
+        {
+          key: "B",
+          text: "언젠가 다시 쓸 수 있을 것 같으니, 나만 볼 수 있는 개인 문서로 조용히 정리해 둔다.",
+          tempDelta: -3,
+          feedback:
+            "정리 습관은 좋지만, 팀과 나눈다면 훨씬 더 큰 배움이 되었을 거예요."
+        },
+        {
+          key: "C",
+          text: "실험 배경, 결과, 배운 점을 간단히 문서로 남기고 팀 위키·채널에 공유한다.",
+          tempDelta: 6.5,
+          feedback:
+            "당근에서는 기록은 꼼꼼하게, 공유는 투명하게 남기는 문화를 중요하게 생각합니다. 덕분에 다음 사람이 더 멀리 나아갈 수 있겠죠."
+        }
+      ]
+    },
+    {
+      type: "simulation",
+      label: "일곱 번째 장면",
+      title: "내 일이 아니어도",
+      description:
+        "로그를 살펴보던 중, 담당 팀은 다르지만 사용자에게 영향을 줄 수 있는 것 같은 이상 징후를 발견했습니다. 아직 확신은 없지만, 그냥 넘기기엔 마음이 쓰입니다.",
+      options: [
+        {
+          key: "A",
+          text: "어떤 상황에서 문제가 재현되는지 간단히 정리해, 담당 팀 채널에 공유하며 필요하면 같이 확인하자고 제안한다.",
+          tempDelta: 6.5,
+          feedback:
+            "당근에서는 ‘누가 시켜서’가 아니라, 스스로 팀에 기여할 일을 찾는 사람들이 많습니다. 이런 움직임이 팀을 더 단단하게 만들어요."
+        },
+        {
+          key: "B",
+          text: "내 담당이 아니라고 생각하고, 조용히 창을 닫는다.",
+          tempDelta: -4,
+          feedback:
+            "책임 범위를 지키는 것도 중요하지만, 사용자에게 직접적인 영향이 예상된다면 한 번쯤은 나눠볼 만한 순간이었을지도 몰라요."
+        },
+        {
+          key: "C",
+          text: "버그 같다고 한 줄만 남긴 뒤, 구체적인 정보는 적지 않는다.",
+          tempDelta: 1,
+          feedback:
+            "알려준 것만으로도 도움이 됩니다. 다만, 조금만 더 구체적인 정보가 있었더라면 훨씬 빠르게 해결할 수 있었을 거예요."
+        }
+      ]
+    },
+    {
+      type: "knowledge",
+      label: "여덟 번째 장면",
+      title: "Q3. 당근 팀을 떠올리게 하는 모습은?",
+      description:
+        "‘당근에서 일하는 팀’을 그림으로 그려본다면 어떤 모습에 더 가까울까요?",
+      options: [
+        {
+          key: "A",
+          text: "위에서 시키는 일을 차례차례 처리하는, 일렬로 선 행진 대열",
+          tempDelta: -2,
+          feedback:
+            "분명 효율적인 장면일 수는 있지만, 스스로 판단하고 일하는 모습과는 조금 거리가 있어 보입니다."
+        },
+        {
+          key: "B",
+          text: "조용히 각자 자리에서 일하지만, 서로의 일에는 거의 관심이 없는 프리랜서 모임",
+          tempDelta: -1,
+          feedback:
+            "집중해서 일하는 모습은 좋지만, 함께 논의하고 충돌하며 만드는 에너지가 조금 부족해 보이죠."
+        },
+        {
+          key: "C",
+          text: "각자 맡은 일을 주도적으로 밀고 가다가도, 필요할 땐 한곳에 모여 시끄럽게 토론하는 팀",
+          tempDelta: 6,
+          feedback:
+            "당근 팀을 떠올리게 하는 장면에 가깝습니다. 스스로 움직이되, 더 나은 답을 위해 기꺼이 모여 부딪히는 모습이죠."
+        }
+      ]
+    },
+    {
+      type: "simulation",
+      label: "아홉 번째 장면",
+      title: "이웃의 한마디를 들었을 때",
+      description:
+        "근처 동네 가게 사장님이 말합니다.\n“요즘 당근 잘 쓰고 있는데, 여기 이 부분이 조금 불편하더라고요… 바뀌면 좋을 것 같긴 한데.”\n지금 당장 바꿀 수 있을지는 모르는 상황입니다. 당신은 어떻게 반응하나요?",
+      options: [
+        {
+          key: "A",
+          text: "지금은 우리가 리소스가 없어서 어렵다고 설명하고, 일단 이야기를 넘긴다.",
+          tempDelta: -3,
+          feedback:
+            "솔직함도 중요하지만, 이웃이 건넨 경험을 그냥 흘려보내기는 조금 아쉬운 순간이었을지도 몰라요."
+        },
+        {
+          key: "B",
+          text: "바로 개발에 반영하겠다고 약속하지만, 실제로는 전달하기 어려운 상황이라 마음이 무겁다.",
+          tempDelta: -2,
+          feedback:
+            "좋은 마음이지만, 지키기 어려운 약속은 오히려 신뢰를 어렵게 만들 수 있어요."
+        },
+        {
+          key: "C",
+          text: "무엇이 어떻게 불편했는지 조금 더 자세히 듣고, 지금 당장은 바꾸기 어려워도 팀에 공유할 수 있는 포인트를 메모해 둔다.",
+          tempDelta: 6,
+          feedback:
+            "동네 이웃의 한마디를 가볍게 넘기지 않았네요. 이런 목소리들이 쌓여, 서비스가 조금씩 좋아집니다."
+        }
+      ]
+    },
+    {
+      type: "simulation",
+      label: "열 번째 장면",
+      title: "실험이 잘 안 되었을 때",
+      description:
+        "당신이 설계한 실험이 기대만큼의 성과를 내지 못했습니다. 숫자만 보고 있자니 아쉽기도 하고, 어디서부터 이야기해야 할지 고민이 됩니다.",
+      options: [
+        {
+          key: "A",
+          text: "보고서에 잘 들어가지 않게 조용히 묻어두고, 다음에는 성과가 잘 나올 만한 실험만 공유한다.",
+          tempDelta: -4,
+          feedback:
+            "실패한 시도에서도 배울 수 있는 것들이 많습니다. 조용히 묻어두면, 같은 길을 다시 돌아올 수도 있어요."
+        },
+        {
+          key: "B",
+          text: "왜 기대와 달랐는지 팀과 함께 짚어보고, 다음 실험에 반영할 수 있는 배운 점을 간단히 정리해 남긴다.",
+          tempDelta: 6,
+          feedback:
+            "실험이 항상 성공할 수는 없지만, 그 과정에서 배우는 팀은 계속 앞으로 나아갈 수 있어요. 당근이 좋아하는 장면입니다."
+        },
+        {
+          key: "C",
+          text: "실험이 잘 안 된 건 다른 팀의 협조가 부족했기 때문이라고 생각하고, 그 이야기를 위주로 공유한다.",
+          tempDelta: -3,
+          feedback:
+            "함께 일하는 팀을 탓하는 방식으로만 바라보면, 문제의 본질이 보이지 않을 수 있어요."
+        }
+      ]
+    }
+  ];
+
+  // -------- DOM 요소 참조 --------
+  const tempValueEl = document.getElementById("tempValue");
+  const tempBarEl = document.getElementById("tempBar");
+  const tempHintEl = document.getElementById("tempHint");
+
+  const introSection = document.getElementById("introSection");
+  const questionSection = document.getElementById("questionSection");
+  const endingSection = document.getElementById("endingSection");
+
+  const startBtn = document.getElementById("startBtn");
+  const backBtn = document.getElementById("backBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  const questionSectionLabel = document.getElementById("questionSectionLabel");
+  const questionTitleEl = document.getElementById("questionTitle");
+  const questionDescriptionEl = document.getElementById("questionDescription");
+  const optionsContainer = document.getElementById("optionsContainer");
+  const feedbackBox = document.getElementById("feedbackBox");
+
+  const endingTempEl = document.getElementById("endingTemp");
+  const endingTypeEl = document.getElementById("endingType");
+  const endingMessageEl = document.getElementById("endingMessage");
+  const endingTipsEl = document.getElementById("endingTips");
+
+  // -------- 매너온도 업데이트 함수 --------
+  function clampTemp(value) {
+    // 바 표시용: 20~99 사이로 제한
+    return Math.min(99, Math.max(20, value));
+  }
+
+  function updateTemperatureDisplay() {
+    tempValueEl.innerHTML = `${temperature.toFixed(1)}℃ <span>${getTempLabel(
+      temperature
+    )}</span>`;
+    const ratio = clampTemp(temperature) / 99;
+    tempBarEl.style.width = `${ratio * 100}%`;
+
+    // 색상: 차가울수록 밝은 회색, 이후에는 그라디언트
+    if (temperature < 36) {
+      tempBarEl.style.background = getComputedStyle(document.documentElement)
+        .getPropertyValue("--cold-gray");
+    } else {
+      tempBarEl.style.background =
+        "linear-gradient(90deg, #22c55e, #f97316, #ef4444)";
+    }
+
+    if (temperature >= 80) {
+      tempHintEl.textContent = "당근다움이 잘 느껴지는 매너온도예요 🔥";
+    } else if (temperature >= 65) {
+      tempHintEl.textContent = "꽤 따뜻한 편이에요 🙂 조금만 더 올려볼까요?";
+    } else if (temperature >= 50) {
+      tempHintEl.textContent = "아직은 더 데워질 수 있는 매너온도예요.";
+    } else {
+      tempHintEl.textContent = "조금 차가운 편이에요. 다음 선택을 기대해볼까요?";
+    }
+  }
+
+  function getTempLabel(temp) {
+    if (temp >= 80) return "따뜻한 편의 매너온도";
+    if (temp >= 65) return "당근과 잘 맞는 편";
+    if (temp >= 50) return "더 알아가는 단계";
+    return "조금 차가운 편";
+  }
+
+  // -------- 질문 렌더링 --------
+  function renderStep(index) {
+    const step = STEPS[index];
+    if (!step) return;
+
+    introSection.classList.remove("active");
+    endingSection.classList.remove("active");
+    questionSection.classList.add("active");
+    nextBtn.disabled = true;
+    feedbackBox.textContent = "";
+
+    questionSectionLabel.textContent = step.label;
+    questionTitleEl.textContent = step.title;
+    questionDescriptionEl.textContent = step.description;
+
+    optionsContainer.innerHTML = "";
+
+    step.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.dataset.key = opt.key;
+      btn.dataset.tempDelta = opt.tempDelta;
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "option-btn-label";
+      labelSpan.textContent = opt.key + ".";
+
+      const textSpan = document.createElement("span");
+      textSpan.className = "option-btn-text";
+      textSpan.textContent = opt.text;
+
+      btn.appendChild(labelSpan);
+      btn.appendChild(textSpan);
+
+      btn.addEventListener("click", () => handleOptionClick(btn, opt));
+
+      optionsContainer.appendChild(btn);
+    });
+
+    backBtn.style.display = index === 0 ? "none" : "inline-flex";
+  }
+
+  function handleOptionClick(button, optionData) {
+    // 이미 선택이 끝난 상태라면 무시
+    if (nextBtn.disabled === false) return;
+
+    // 모든 버튼 disabled 상태로 만들기
+    const allButtons = optionsContainer.querySelectorAll(".option-btn");
+    allButtons.forEach((btn) => {
+      btn.classList.add("disabled");
+    });
+
+    // 매너온도 변동
+    temperature += optionData.tempDelta;
+    updateTemperatureDisplay();
+
+    // 선택된 버튼 스타일 강조
+    if (optionData.tempDelta > 0) {
+      button.classList.add("selected-correct");
+    } else if (optionData.tempDelta < 0) {
+      button.classList.add("selected-wrong");
+    }
+
+    // 피드백 표시
+    const prefix =
+      optionData.tempDelta > 0
+        ? "좋은 선택이에요. "
+        : optionData.tempDelta < 0
+        ? "아쉬운 선택입니다. "
+        : "";
+    feedbackBox.innerHTML = `<strong>${prefix}</strong>${optionData.feedback}`;
+
+    // 다음 버튼 활성화
+    nextBtn.disabled = false;
+  }
+
+  // -------- 엔딩 계산 --------
+  function showEnding() {
+    questionSection.classList.remove("active");
+    endingSection.classList.add("active");
+
+    endingTempEl.textContent = `${temperature.toFixed(1)}℃`;
+
+    let type, message, tips;
+
+    if (temperature >= 80) {
+      type = "동네를 데우는 로컬 빌더";
+      message =
+        "동네와 사람을 바라보는 시선, 작은 실험을 즐기는 태도, 함께 일하는 동료를 대하는 방식까지.\n오늘의 선택들을 보면, 실제로 당근 팀에 합류해도 이웃들과 잘 어울릴 것 같은 사람이에요.";
+      tips = [
+        "당근 팀 블로그에서 실제 사례들을 읽어보고, 내 경험 중 비슷한 순간을 정리해 보면 좋아요.",
+        "프로젝트나 동아리 경험도 ‘로컬·실험·소통’ 관점에서 다시 정리해 보면 자기소개서와 인터뷰에 큰 도움이 됩니다."
+      ];
+    } else if (temperature >= 65) {
+      type = "방향이 닮은 동네 산책자";
+      message =
+        "당신이 고른 길을 따라가다 보면, 당근이 바라보는 풍경과 겹쳐지는 지점이 많아요.\n다만 아직은 동네를 더 많이 걸어 보고, 더 자주 실험해 보며 스스로를 데워갈 여지가 남아 있습니다.";
+      tips = [
+        "실제로 당근 앱을 사용해 보면서, 동네에서 어떤 경험이 달라지는지 관찰해 보세요.",
+        "내가 편안하게 느끼는 일하는 방식과 당근의 방식이 어디서 닮았고 어디서 다른지 적어보면 좋습니다."
+      ];
+    } else if (temperature >= 45) {
+      type = "아직은 둘러보는 동네 이웃";
+      message =
+        "잘못된 선택이라기보다는, ‘나는 일을 이렇게 바라보는구나’를 알 수 있었던 하루였던 것 같아요.\n당근이 중요하게 보는 로컬·주도성·신뢰와 내가 편안하게 느끼는 방식 사이의 간격을 한 번 가만히 바라봐도 좋겠습니다.";
+      tips = [
+        "다양한 회사의 팀 문화와 일하는 방식을 비교해 보며, 내가 원하는 환경이 어떤 곳인지 정리해 보세요.",
+        "관심이 간다면 당근 팀문화 페이지를 읽어 보고, 인상 깊었던 문장을 따로 메모해 두는 것도 좋습니다."
+      ];
+    } else {
+      type = "온도를 찾는 여행자";
+      message =
+        "오늘의 선택들은 당근이 지금 만들어가고 있는 방향과는 조금 거리가 있었어요.\n하지만 그게 곧 나쁜 건 아닙니다. 오히려 ‘나는 어떤 팀, 어떤 방식의 일을 원하지?’를 생각해 볼 수 있는 출발점이 될 수 있으니까요.";
+      tips = [
+        "왜 이런 선택을 했는지 스스로에게 질문해 보고, 내가 중요하게 생각하는 가치를 몇 가지 단어로 적어보세요.",
+        "당근뿐 아니라 다른 서비스·조직도 함께 살펴보며, 나에게 맞는 온도를 찾아가는 것도 좋은 방법입니다."
+      ];
+    }
+
+    endingTypeEl.textContent = type;
+    endingMessageEl.textContent = message;
+
+    endingTipsEl.innerHTML = "";
+    tips.forEach((tip) => {
+      const li = document.createElement("li");
+      li.textContent = tip;
+      endingTipsEl.appendChild(li);
+    });
+  }
+
+  // -------- 초기화 & 이벤트 연결 --------
+  function resetGame() {
+    temperature = INITIAL_TEMP;
+    currentIndex = 0;
+    updateTemperatureDisplay();
+    introSection.classList.add("active");
+    questionSection.classList.remove("active");
+    endingSection.classList.remove("active");
+  }
+
+  startBtn.addEventListener("click", () => {
+    currentIndex = 0;
+    renderStep(currentIndex);
+  });
+
+  nextBtn.addEventListener("click", () => {
+    currentIndex++;
+    if (currentIndex >= STEPS.length) {
+      showEnding();
+    } else {
+      renderStep(currentIndex);
+    }
+  });
+
+  backBtn.addEventListener("click", () => {
+    resetGame();
+  });
+
+  restartBtn.addEventListener("click", () => {
+    resetGame();
+  });
+
+  // 처음 로딩 시 매너온도 UI 세팅
+  updateTemperatureDisplay();
+</script>
+</body>
+</html>
